@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Fichas de inscrição – Velocross</title>
+<script src="/velocross-config.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0a;--panel:#141414;--text:#f5f5f5;--muted:#b5b5b5;--yellow:#ffd400;--green:#39ff14;--red:#e0161b;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg) radial-gradient(ellipse at top right,#3a1a0a 0,transparent 55%),radial-gradient(ellipse at bottom left,#4a0a0c 0,transparent 50%);background-attachment:fixed;color:var(--text);font-family:'Barlow Condensed','Arial Narrow',Arial,sans-serif;font-size:18px;line-height:1.35;min-height:100vh}
+h1{font-family:'Anton',Impact,sans-serif;font-weight:400;text-transform:uppercase;margin:0;font-size:clamp(1.8rem,6vw,2.6rem)}
+h1 em{color:var(--yellow);font-style:normal}
+main{max-width:1000px;margin:0 auto;padding:20px 16px 48px}
+.panel{background:var(--panel);border:3px solid var(--yellow);border-radius:18px;padding:18px;box-shadow:0 0 22px rgba(255,212,0,.25)}
+label{display:block;font-weight:600;color:var(--muted);margin-bottom:4px}
+input[type=text],input[type=password],input[type=search]{width:100%;font:inherit;font-size:1.1rem;background:#000;color:var(--text);border:2px solid #333;border-radius:10px;padding:10px 12px}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+input:focus{border-color:var(--yellow)}
+.btn{font-family:'Anton',Impact,sans-serif;font-size:1.05rem;text-transform:uppercase;background:var(--yellow);color:#000;border:0;border-radius:10px;padding:9px 16px;cursor:pointer;text-decoration:none;display:inline-block}
+.btn.sec{background:transparent;color:var(--yellow);border:2px solid var(--yellow)}
+.btn:disabled{opacity:.6;cursor:wait}
+.msg{min-height:1.3em;margin:8px 0 0;font-weight:700}.msg.err{color:#ff6b6b}.msg.ok{color:var(--green)}
+#login{max-width:420px;margin:40px auto}
+#login .btn{width:100%;margin-top:12px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.tools input{flex:1;min-width:200px}
+.cnt{color:var(--muted)}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #2a2a2a;vertical-align:top}
+th{font-family:'Anton',Impact,sans-serif;font-weight:400;text-transform:uppercase;color:var(--yellow);font-size:1rem;white-space:nowrap}
+td.n{font-weight:700}
+td[data-l="Telefone"],td[data-l="Data/hora"],td[data-l="Valor"],td[data-l="Lote"]{white-space:nowrap}
+td.ac{white-space:nowrap}
+td.ac .btn{padding:6px 12px;font-size:.95rem;margin-right:6px}
+.vazio{text-align:center;color:var(--muted);padding:24px}
+@media(max-width:700px){
+  thead{display:none}
+  table,tbody,tr,td{display:block;width:100%}
+  tr{border:2px solid #2a2a2a;border-radius:12px;margin-bottom:10px;padding:8px}
+  td{border:0;padding:3px 4px}
+  td::before{content:attr(data-l) ': ';color:var(--muted)}
+  td.ac::before{content:''}
+}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <section class="panel" id="login">
+    <h1>Fichas <em>Velocross</em></h1>
+    <p style="color:var(--muted)">Área da organização. Digite a senha para ver as fichas enviadas.</p>
+    <label for="senha">Senha</label>
+    <input type="password" id="senha" autocomplete="current-password">
+    <button type="button" class="btn" id="entrar">Entrar</button>
+    <p class="msg" id="loginMsg" role="alert"></p>
+  </section>
+
+  <section id="lista" hidden>
+    <div class="top">
+      <h1>Fichas <em>enviadas</em></h1>
+      <div><button type="button" class="btn sec" id="atualizar">Atualizar</button> <button type="button" class="btn sec" id="sair">Sair</button></div>
+    </div>
+    <div class="panel">
+      <div class="tools">
+        <input type="search" id="busca" placeholder="Buscar por nome, categoria ou telefone" aria-label="Buscar fichas">
+        <span class="cnt" id="cnt"></span>
+      </div>
+      <p class="msg" id="listaMsg" role="status"></p>
+      <div class="wrap">
+        <table>
+          <thead><tr><th>Data/hora</th><th>Piloto</th><th>Categorias</th><th>Lote</th><th>Valor</th><th>Telefone</th><th></th></tr></thead>
+          <tbody id="corpo"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const API = (window.VELOCROSS_API || '').indexOf('https://') === 0 ? window.VELOCROSS_API : '';
+  let todas = [], chave = '';
+  const guarda = {
+    ler(){ try { return sessionStorage.getItem('vx_key') || ''; } catch(e){ return ''; } },
+    gravar(v){ try { sessionStorage.setItem('vx_key', v); } catch(e){} },
+    limpar(){ try { sessionStorage.removeItem('vx_key'); } catch(e){} }
+  };
+  const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+  async function buscar(key){
+    const r = await fetch(API, {method:'POST', body: JSON.stringify({action:'list', key})});
+    const j = await r.json();
+    if (!j || !j.ok) { const e = new Error(j && j.erro || 'erro'); throw e; }
+    return j.fichas || [];
+  }
+
+  function desenha(){
+    const q = norm($('busca').value);
+    const itens = todas.filter(f => !q || norm([f.nome, f.cats, f.tel, f.lote].join(' ')).indexOf(q) !== -1);
+    $('cnt').textContent = itens.length + ' de ' + todas.length + ' ficha(s)';
+    const corpo = $('corpo'); corpo.innerHTML = '';
+    if (!itens.length) {
+      const tr = document.createElement('tr'), td = document.createElement('td');
+      td.colSpan = 7; td.className = 'vazio'; td.textContent = todas.length ? 'Nenhuma ficha encontrada para essa busca.' : 'Nenhuma ficha enviada até agora.';
+      tr.appendChild(td); corpo.appendChild(tr); return;
+    }
+    itens.forEach(f => {
+      const tr = document.createElement('tr');
+      [['Data/hora', f.quando], ['Piloto', f.nome, 'n'], ['Categorias', f.cats], ['Lote', f.lote], ['Valor', f.valor], ['Telefone', f.tel]].forEach(c => {
+        const td = document.createElement('td'); td.dataset.l = c[0]; td.textContent = c[1] || ''; if (c[2]) td.className = c[2]; tr.appendChild(td);
+      });
+      const ac = document.createElement('td'); ac.className = 'ac';
+      const url = 'ficha-inscricao.html#id=' + encodeURIComponent(f.id);
+      const a = document.createElement('a'); a.className = 'btn'; a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Abrir / imprimir';
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sec'; b.textContent = 'Copiar link';
+      b.addEventListener('click', async () => {
+        const full = new URL(url, location.href).href;
+        try { await navigator.clipboard.writeText(full); b.textContent = 'Copiado!'; } catch(e){ window.prompt('Copie o link:', full); }
+        setTimeout(() => { b.textContent = 'Copiar link'; }, 1800);
+      });
+      ac.appendChild(a); ac.appendChild(b); tr.appendChild(ac); corpo.appendChild(tr);
+    });
+  }
+
+  async function carregar(){
+    const m = $('listaMsg'); m.className = 'msg'; m.textContent = 'Carregando...';
+    try { todas = await buscar(chave); m.textContent = ''; desenha(); }
+    catch(e){
+      if (e.message === 'senha') { sair('Senha incorreta ou alterada. Entre de novo.'); return; }
+      m.className = 'msg err'; m.textContent = 'Não foi possível carregar as fichas. Verifique a conexão e toque em Atualizar.';
+    }
+  }
+
+  function sair(aviso){
+    guarda.limpar(); chave = ''; todas = [];
+    $('lista').hidden = true; $('login').hidden = false; $('senha').value = '';
+    const m = $('loginMsg'); m.className = 'msg' + (aviso ? ' err' : ''); m.textContent = aviso || '';
+  }
+
+  async function entrar(key){
+    const m = $('loginMsg'), b = $('entrar');
+    if (!API) { m.className = 'msg err'; m.textContent = 'O backend ainda não foi configurado no arquivo velocross-config.js.'; return; }
+    b.disabled = true; m.className = 'msg'; m.textContent = 'Entrando...';
+    try {
+      todas = await buscar(key); chave = key; guarda.gravar(key);
+      $('login').hidden = true; $('lista').hidden = false; m.textContent = ''; desenha();
+    } catch(e){
+      m.className = 'msg err';
+      m.textContent = e.message === 'senha' ? 'Senha incorreta.' : 'Não foi possível conectar. Tente novamente.';
+    }
+    b.disabled = false;
+  }
+
+  $('entrar').addEventListener('click', () => entrar($('senha').value));
+  $('senha').addEventListener('keydown', e => { if (e.key === 'Enter') entrar($('senha').value); });
+  $('busca').addEventListener('input', desenha);
+  $('atualizar').addEventListener('click', carregar);
+  $('sair').addEventListener('click', () => sair());
+  const salva = guarda.ler(); if (salva && API) entrar(salva);
+})();
+</script>
+</body>
+</html>

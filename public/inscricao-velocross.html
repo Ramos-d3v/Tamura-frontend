@@ -6,6 +6,7 @@
 <title>Inscrição – 12ª Etapa Circuito Paulista de Velocross</title>
 <meta name="theme-color" content="#e0161b">
 <link rel="manifest" href="/velocross-manifest.json">
+<script src="/velocross-config.js"></script>
 <link rel="apple-touch-icon" href="/velocross-icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Velocross">
@@ -326,7 +327,7 @@ $('instBtn').addEventListener('click', async () => { if (!dp) return; dp.prompt(
 window.addEventListener('appinstalled', () => { $('inst').hidden = true; });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/velocross-sw.js', {scope: '/inscricao-velocross', updateViaCache: 'none'}).catch(() => {});
 
-$('send').addEventListener('click', () => {
+$('send').addEventListener('click', async () => {
   const g = id => $(id).value.trim();
   const falta = [];
   if (escolha === null) falta.push('a inscrição desejada');
@@ -362,12 +363,27 @@ $('send').addEventListener('click', () => {
     `📱 WhatsApp: ${g('tel')}`,
     g('obs') ? `📝 Obs.: ${g('obs')}` : ''
   ].filter((l,i,arr) => l !== '' || (arr[i-1] !== '' && i>0));
-  const FICHA_URL = 'https://tamura.esp.br/ficha-inscricao.html';
+  const FICHA_URL = (/tamura\.esp\.br$/.test(location.hostname) ? location.origin : 'https://tamura.esp.br') + '/ficha-inscricao.html';
+  const API = (window.VELOCROSS_API || '').indexOf('https://') === 0 ? window.VELOCROSS_API : '';
   const resp = menor() || semCpf();
   const dados = {eq:g('equipe'), nasc:`${d}/${m}/${a}`, ap:g('apelido'), nome:g('nome'), rg:g('rg'), cpf:semCpf()?'NÃO POSSUI':g('cpf'), conv:g('conv'), end:endereco(), tel:g('tel'), urg:g('urg'), moto:g('moto'), num:g('num'), cats:g('cats').split(',').map(s=>s.trim()).filter(Boolean), lote:LOTES[lote].nome, insc:it[0], valor:brl(it[1]), rn:resp?g('rnome'):'', rc:resp?g('rcpf'):'', obs:g('obs')};
   const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(dados)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-  linhas.push('', '🖨️ Ficha para impressão:', FICHA_URL + '#d=' + b64);
-  window.open(`https://wa.me/${WHATS}?text=${encodeURIComponent(linhas.join('\n'))}`, '_blank', 'noopener');
+  let link = FICHA_URL + '#d=' + b64; // link longo (reserva, caso o salvamento falhe)
+  if (API) {
+    const btn = $('send'), rotulo = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Enviando...';
+    try {
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 9000);
+      const r = await fetch(API, {method:'POST', body: JSON.stringify({action:'save', data: dados}), signal: ctl.signal});
+      clearTimeout(t);
+      const j = await r.json();
+      if (j && j.ok && j.id) link = FICHA_URL + '#id=' + j.id;
+    } catch (e) {}
+    btn.disabled = false; btn.textContent = rotulo;
+  }
+  linhas.push('', '\ud83d\udda8\ufe0f Ficha para impress\u00e3o:', link);
+  const zap = `https://wa.me/${WHATS}?text=${encodeURIComponent(linhas.join('\n'))}`;
+  if (!window.open(zap, '_blank')) window.location.href = zap;
 });
 </script>
 </body>

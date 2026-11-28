@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Ficha de Inscrição</title>
+<script src="/velocross-config.js"></script>
 <style>
 @page{size:A4;margin:10mm}
 *{box-sizing:border-box}
@@ -117,12 +118,13 @@ h1{margin:0;font-size:26px;text-decoration:underline;letter-spacing:.01em}
 (function(){
   const $ = id => document.getElementById(id);
   const txt = (id, v) => { $(id).textContent = v || ''; };
-  try {
-    const h = location.hash.replace(/^#d=/, '');
-    if (!h) throw new Error('vazio');
-    let b = h.replace(/-/g, '+').replace(/_/g, '/');
-    while (b.length % 4) b += '=';
-    const d = JSON.parse(decodeURIComponent(escape(atob(b))));
+  const API = (window.VELOCROSS_API || '').indexOf('https://') === 0 ? window.VELOCROSS_API : '';
+  function erro(msg){
+    $('sheet').hidden = true; $('bar').hidden = true;
+    if (msg) $('erro').textContent = msg;
+    $('erro').hidden = false;
+  }
+  function render(d){
     ['eq','nasc','ap','nome','rg','cpf','conv','end','tel','urg','moto','num','lote','insc','valor'].forEach(k => txt(k, d[k]));
     const cats = Array.isArray(d.cats) ? d.cats : [];
     txt('total', String(cats.length));
@@ -131,8 +133,25 @@ h1{margin:0;font-size:26px;text-decoration:underline;letter-spacing:.01em}
     if (d.rn || d.rc) { txt('rn', d.rn); txt('rc', d.rc); $('rowResp').hidden = false; }
     if (d.obs) { txt('obs', d.obs); $('rowObs').hidden = false; }
     document.title = 'Ficha – ' + (d.nome || 'piloto');
-  } catch (e) {
-    $('sheet').hidden = true; $('bar').hidden = true; $('erro').hidden = false;
+    $('sheet').hidden = false; $('bar').hidden = false;
+  }
+  const h = location.hash;
+  if (/^#id=/.test(h)) {
+    const id = decodeURIComponent(h.slice(4)).trim();
+    if (!API || !/^[a-z0-9]{6,20}$/i.test(id)) { erro(); return; }
+    $('sheet').hidden = true;
+    fetch(API + '?id=' + encodeURIComponent(id))
+      .then(r => r.json())
+      .then(j => { if (!j || !j.ok || !j.data) throw new Error('nao'); render(j.data); })
+      .catch(() => erro('Não foi possível carregar a ficha. Verifique a conexão e tente de novo, ou confira se o link está completo.'));
+  } else {
+    try {
+      const b64 = h.replace(/^#d=/, '');
+      if (!b64) throw new Error('vazio');
+      let b = b64.replace(/-/g, '+').replace(/_/g, '/');
+      while (b.length % 4) b += '=';
+      render(JSON.parse(decodeURIComponent(escape(atob(b)))));
+    } catch (e) { erro(); }
   }
 })();
 </script>

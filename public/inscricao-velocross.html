@@ -47,6 +47,7 @@ main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
 .lote:disabled{opacity:.35;cursor:not-allowed;text-decoration:line-through}
 .lote:focus-visible,input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .opts{display:grid;gap:8px}
+.optsub{margin:8px 0 0;color:var(--muted);font-weight:600;font-size:1rem}
 .opt{display:flex;align-items:center;gap:10px;background:#000;border:2px solid #333;border-radius:12px;padding:10px 12px;cursor:pointer}
 .opt:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,#000)}
 .opt input{accent-color:var(--accent);width:20px;height:20px;margin:0}
@@ -197,16 +198,35 @@ function montaLotes(ev){
 }
 function lotesAtivos(){ return [1,2,3].filter(l => hoje <= LOTES[l].ate && LOTES[l].itens.length); }
 
+let extras = new Set();
+const ehExtra = it => it[0].charAt(0) === '+';
+const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function setLote(l){
-  lote = l; escolha = null;
+  lote = l; escolha = null; extras = new Set();
   document.documentElement.style.setProperty('--accent', LOTES[l].cor);
   document.querySelectorAll('.lote').forEach(b => b.setAttribute('aria-pressed', b.dataset.l == l));
-  $('opts').innerHTML = LOTES[l].itens.map((it,i) =>
-    `<label class="opt"><input type="radio" name="plano" value="${i}"><span class="n">${it[0]}${it[2]?`<small>${it[2]}</small>`:''}</span><span class="p">${brl(it[1])}</span></label>`).join('');
-  $('opts').querySelectorAll('input').forEach(r => r.addEventListener('change', () => { escolha = +r.value; atualiza(); }));
+  const its = LOTES[l].itens;
+  const linha = (it, i, tipo) => `<label class="opt"><input type="${tipo}" name="${tipo === 'radio' ? 'plano' : 'extra'}" value="${i}"><span class="n">${esc(it[0])}${it[2] ? `<small>${esc(it[2])}</small>` : ''}</span><span class="p">${brl(it[1])}</span></label>`;
+  let h = its.map((it, i) => ehExtra(it) ? '' : linha(it, i, 'radio')).join('');
+  const ex = its.map((it, i) => ehExtra(it) ? linha(it, i, 'checkbox') : '').join('');
+  if (ex) h += '<p class="optsub">Adicionais: somam ao total e combinam com qualquer opção acima</p>' + ex;
+  $('opts').innerHTML = h;
+  $('opts').querySelectorAll('input[type=radio]').forEach(r => r.addEventListener('change', () => { escolha = +r.value; atualiza(); }));
+  $('opts').querySelectorAll('input[type=checkbox]').forEach(c => c.addEventListener('change', () => { if (c.checked) extras.add(+c.value); else extras.delete(+c.value); atualiza(); }));
   atualiza();
 }
-function atualiza(){ $('total').textContent = escolha === null ? 'R$ 0,00' : brl(LOTES[lote].itens[escolha][1]); }
+function totalSel(){
+  if (escolha === null) return 0;
+  const its = LOTES[lote].itens; let t = its[escolha][1];
+  extras.forEach(i => { t += its[i][1]; });
+  return t;
+}
+function nomeSel(){
+  if (escolha === null) return '';
+  const its = LOTES[lote].itens;
+  return [its[escolha][0]].concat(Array.from(extras).sort((a, b) => a - b).map(i => its[i][0].replace(/^\+\s*/, ''))).join(' + ');
+}
+function atualiza(){ $('total').textContent = brl(totalSel()); }
 document.querySelectorAll('.lote').forEach(b => b.addEventListener('click', () => setLote(+b.dataset.l)));
 
 function badge(id, rotulo, valor){
@@ -393,12 +413,12 @@ $('send').addEventListener('click', async () => {
   if (menor() || semCpf()){ if(!g('rnome')) falta.push('o nome do responsável'); if(!cpfOk(g('rcpf'))) falta.push('um CPF do responsável válido'); }
   if (falta.length){ $('err').textContent = 'Preencha ' + falta.join(', ') + '.'; return; }
   $('err').textContent = '';
-  const it = LOTES[lote].itens[escolha];
+  const it = [nomeSel(), totalSel()];
   const [a,m,d] = $('nasc').value.split('-');
   const linhas = [
     '🏁 *SOLICITAÇÃO DE INSCRIÇÃO*',
     `*${nomeEv(EV)}*`,
-    EV.local ? `\ud83d\udccd ${EV.local}${EV.data ? ' \u2013 ' + isoBr(EV.data) : ''}` : '',
+    EV.local ? `\ud83d\udccd ${EV.local}${EV.data ? ' \u2013 ' + isoBr(EV.data) : ''}` : null,
     '',
     `🗓️ Lote: *${LOTES[lote].nome}*`,
     `🏍️ Inscrição: *${it[0]}*`,
@@ -407,15 +427,15 @@ $('send').addEventListener('click', async () => {
     `👤 Piloto: ${g('nome')}`,
     `🎂 Nascimento: ${d}/${m}/${a}`,
     `🪪 CPF: ${semCpf() ? 'piloto não possui' : g('cpf')}`,
-    (menor() || semCpf()) ? `👨‍👧 Responsável: ${g('rnome')} (CPF ${g('rcpf')})` : '',
-    g('num') ? `🔢 Nº da moto: ${g('num')}` : '',
-    g('moto') ? `🏍️ Moto: ${g('moto')}` : '',
+    (menor() || semCpf()) ? `👨‍👧 Responsável: ${g('rnome')} (CPF ${g('rcpf')})` : null,
+    g('num') ? `🔢 Nº da moto: ${g('num')}` : null,
+    g('moto') ? `🏍️ Moto: ${g('moto')}` : null,
     `🏆 Categoria(s): ${g('cats')}`,
-    g('cidade') ? `🌎 Endereço: ${endereco()}` : '',
-    g('equipe') ? `👥 Equipe: ${g('equipe')}` : '',
+    g('cidade') ? `🌎 Endereço: ${endereco()}` : null,
+    g('equipe') ? `👥 Equipe: ${g('equipe')}` : null,
     `📱 WhatsApp: ${g('tel')}`,
-    g('obs') ? `📝 Obs.: ${g('obs')}` : ''
-  ].filter((l,i,arr) => l !== '' || (arr[i-1] !== '' && i>0));
+    g('obs') ? `📝 Obs.: ${g('obs')}` : null
+  ].filter(l => l !== null).filter((l,i,arr) => l !== '' || (i > 0 && arr[i-1] !== ''));
   const FICHA_URL = (/tamura\.esp\.br$/.test(location.hostname) ? location.origin : 'https://tamura.esp.br') + '/ficha-inscricao.html';
   const API = (window.VELOCROSS_API || '').indexOf('https://') === 0 ? window.VELOCROSS_API : '';
   const resp = menor() || semCpf();

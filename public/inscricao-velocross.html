@@ -80,13 +80,16 @@ input:focus,select:focus,textarea:focus{border-color:var(--yellow)}
 .foot a{color:var(--yellow);font-weight:700}
 button.badge{font:inherit;font-size:1.1rem;font-weight:700;cursor:pointer;color:var(--text)}
 .badge.crono{background:#000;color:var(--yellow);border-color:var(--yellow)}
-.mb img{width:100%;height:auto;display:block;border-radius:8px}
+#modalCrono .mb{display:block;overflow:auto;-webkit-overflow-scrolling:touch}
+#cronoImg{width:100%;max-width:none;height:auto;display:block;border-radius:8px;cursor:zoom-in}
+#cronoImg[hidden]{display:none}
 .mf a.ok{flex:1;font-family:'Anton',Impact,sans-serif;font-size:1.15rem;text-transform:uppercase;background:var(--yellow);color:#000;text-align:center;text-decoration:none;border-radius:12px;padding:12px}
 .topbar button{font:inherit;font-weight:700;font-size:1rem;background:transparent;color:var(--yellow);border:2px solid var(--yellow);border-radius:999px;padding:5px 14px;cursor:pointer}
 .topbar button:disabled{opacity:.6;cursor:wait}
 .semcpf{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:1rem;color:var(--muted);cursor:pointer}
 .semcpf input{accent-color:var(--accent);width:18px;height:18px;margin:0}
 input:disabled{opacity:.4;cursor:not-allowed}
+input[readonly]{cursor:pointer}
 .cepmsg{display:block;margin-top:3px;font-size:.95rem;min-height:1.2em;color:var(--muted)}
 .catbtn{margin-top:6px;font:inherit;font-weight:700;background:transparent;color:var(--yellow);border:2px solid var(--yellow);border-radius:10px;padding:6px 12px;cursor:pointer}
 dialog{padding:0;border:3px solid var(--yellow);border-radius:18px;background:var(--panel);color:var(--text);width:calc(100% - 24px);max-width:640px;max-height:86vh;box-shadow:0 0 30px rgba(255,212,0,.3)}
@@ -162,7 +165,7 @@ dialog::backdrop{background:rgba(0,0,0,.82)}
       <label class="f"><span>Tel. de acompanhante (urgência)</span><input type="tel" id="urg" inputmode="tel" placeholder="(11) 90000-0000"></label>
       <label class="f"><span>Convênio médico (opcional)</span><input type="text" id="conv" maxlength="40"></label>
       <label class="f"><span>Moto / cilindrada</span><input type="text" id="moto" placeholder="Ex.: KTM 65"></label>
-      <div class="f full"><label class="f" for="cats"><span>Categoria(s) em que vai correr</span></label><input type="text" id="cats" placeholder="Escolha na lista ou digite"><button type="button" class="catbtn" id="verCats">Ver descrição das categorias</button></div>
+      <div class="f full"><label class="f" for="cats"><span>Categoria(s) em que vai correr</span></label><input type="text" id="cats" readonly inputmode="none" placeholder="Toque em “Escolher categorias”"><button type="button" class="catbtn" id="verCats">Escolher categorias (ver descrição)</button></div>
       <div class="resp" id="resp">
         <label class="f full"><span>Responsável pelo piloto (obrigatório para menor de 18 anos ou piloto sem CPF)</span><input type="text" id="rnome" placeholder="Nome completo do responsável" autocomplete="off"></label>
         <label class="f"><span>CPF do responsável</span><input type="text" id="rcpf" inputmode="numeric" placeholder="000.000.000-00" maxlength="14"></label>
@@ -181,8 +184,8 @@ dialog::backdrop{background:rgba(0,0,0,.82)}
 
 <dialog id="modalCrono" aria-labelledby="mtc">
   <div class="mh"><h2 id="mtc">Cronograma das provas</h2><p>Ordem de largadas e descrição das categorias.</p></div>
-  <div class="mb"><img id="cronoImg" alt="Cronograma oficial das provas: ordem de largadas e descrição das categorias"></div>
-  <div class="mf"><button type="button" class="cl" id="fechaCrono">Fechar</button><a class="ok" id="abreCrono" target="_blank" rel="noopener">Abrir em tamanho real</a></div>
+  <div class="mb"><p class="note" id="cronoCarga" role="status">Carregando imagem...</p><img id="cronoImg" hidden alt="Cronograma oficial das provas: ordem de largadas e descrição das categorias"></div>
+  <div class="mf"><button type="button" class="cl" id="fechaCrono">Fechar</button><button type="button" class="ok" id="zoomCrono">Ampliar</button></div>
 </dialog>
 
 <dialog id="modalCats" aria-labelledby="mt">
@@ -258,6 +261,7 @@ function aplicaEvento(ev){
   badge('bLocal', 'Local: ', ev.local); badge('bDestaque', '', ev.destaque); badge('bData', 'Data: ', isoBr(ev.data));
   $('bReg').hidden = !ev.regulamento; if (ev.regulamento) $('bReg').href = ev.regulamento;
   $('bCrono').hidden = !ev.cronograma; $('bCrono').dataset.src = ev.cronograma || '';
+  if (ev.cronograma) setTimeout(() => carregaCrono(ev.cronograma), 1500); // pré-carrega para abrir na hora
   document.title = 'Inscrição – ' + nomeEv(ev);
   document.querySelectorAll('.lote').forEach(b => {
     const l = +b.dataset.l, L = LOTES[l];
@@ -388,13 +392,28 @@ $('cep').addEventListener('input', e => {
 });
 $('uf').addEventListener('input', e => { e.target.value = e.target.value.replace(/[^a-zA-Z]/g,'').toUpperCase(); });
 
-const modalCrono = $('modalCrono');
+const modalCrono = $('modalCrono'), cImg = $('cronoImg'), NIVEIS = [1, 1.8, 2.8];
+let nivel = 0;
+function zoomCrono(n){
+  nivel = n; const max = nivel === NIVEIS.length - 1;
+  cImg.style.width = (NIVEIS[nivel] * 100) + '%'; cImg.style.cursor = max ? 'zoom-out' : 'zoom-in';
+  $('zoomCrono').textContent = max ? 'Reduzir' : 'Ampliar';
+}
+function proximoZoom(){ zoomCrono(nivel === NIVEIS.length - 1 ? 0 : nivel + 1); }
+function carregaCrono(src){
+  if (!src || cImg.getAttribute('src') === src) return;
+  $('cronoCarga').hidden = false; $('cronoCarga').textContent = 'Carregando imagem...'; cImg.hidden = true;
+  cImg.onload = () => { $('cronoCarga').hidden = true; cImg.hidden = false; };
+  cImg.onerror = () => { $('cronoCarga').textContent = 'Não foi possível carregar a imagem. Feche e tente de novo em instantes.'; cImg.removeAttribute('src'); };
+  cImg.src = src;
+}
 $('bCrono').addEventListener('click', () => {
   const src = $('bCrono').dataset.src; if (!src) return;
-  if ($('cronoImg').getAttribute('src') !== src) $('cronoImg').src = src;
-  $('abreCrono').href = src;
-  modalCrono.showModal(); $('cronoImg').parentNode.scrollTop = 0;
+  carregaCrono(src); zoomCrono(0);
+  modalCrono.showModal(); const box = cImg.parentNode; box.scrollTop = 0; box.scrollLeft = 0;
 });
+$('zoomCrono').addEventListener('click', proximoZoom);
+cImg.addEventListener('click', proximoZoom);
 $('fechaCrono').addEventListener('click', () => modalCrono.close());
 modalCrono.addEventListener('click', e => { if (e.target === modalCrono) modalCrono.close(); });
 document.querySelectorAll('[data-site]').forEach(a => { if (/tamura\.esp\.br$/.test(location.hostname)) a.setAttribute('href', '/'); });
@@ -406,9 +425,10 @@ $('verCats').addEventListener('click', () => {
   modal.showModal(); lista.scrollTop = 0;
 });
 $('fechaCats').addEventListener('click', () => modal.close());
+$('cats').addEventListener('click', () => $('verCats').click());
 $('usaCats').addEventListener('click', () => {
   const sel = [...lista.querySelectorAll('input:checked')].map(cb => cb.value);
-  if (sel.length) $('cats').value = sel.join(', ');
+  $('cats').value = sel.join(', ');
   modal.close();
 });
 modal.addEventListener('click', e => { if (e.target === modal) modal.close(); });

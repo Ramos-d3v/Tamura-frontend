@@ -67,13 +67,14 @@ td.ac .btn{padding:6px 12px;font-size:.95rem;margin-right:6px}
     </div>
     <div class="panel">
       <div class="tools">
+        <select id="fEvento" aria-label="Filtrar por evento" style="flex:1;min-width:200px;font:inherit;font-size:1.1rem;background:#000;color:#f5f5f5;border:2px solid #333;border-radius:10px;padding:10px 12px"><option value="">Todos os eventos</option></select>
         <input type="search" id="busca" placeholder="Buscar por nome, categoria ou telefone" aria-label="Buscar fichas">
         <span class="cnt" id="cnt"></span>
       </div>
       <p class="msg" id="listaMsg" role="status"></p>
       <div class="wrap">
         <table>
-          <thead><tr><th>Data/hora</th><th>Piloto</th><th>Categorias</th><th>Lote</th><th>Valor</th><th>Telefone</th><th></th></tr></thead>
+          <thead><tr><th>Data/hora</th><th>Evento</th><th>Piloto</th><th>Categorias</th><th>Lote</th><th>Valor</th><th>Telefone</th><th></th></tr></thead>
           <tbody id="corpo"></tbody>
         </table>
       </div>
@@ -100,19 +101,28 @@ td.ac .btn{padding:6px 12px;font-size:.95rem;margin-right:6px}
     return j.fichas || [];
   }
 
+  function opcoes(){
+    const sel = $('fEvento'), atual = sel.value;
+    const nomes = Array.from(new Set(todas.map(f => f.evento || '—')));
+    sel.innerHTML = ''; const t = document.createElement('option'); t.value = ''; t.textContent = 'Todos os eventos'; sel.appendChild(t);
+    nomes.forEach(n => { const o = document.createElement('option'); o.value = n; o.textContent = n; sel.appendChild(o); });
+    if (nomes.indexOf(atual) !== -1) sel.value = atual;
+  }
+
   function desenha(){
     const q = norm($('busca').value);
-    const itens = todas.filter(f => !q || norm([f.nome, f.cats, f.tel, f.lote].join(' ')).indexOf(q) !== -1);
+    const ev = $('fEvento').value;
+    const itens = todas.filter(f => (!ev || (f.evento || '—') === ev) && (!q || norm([f.nome, f.cats, f.tel, f.lote, f.evento].join(' ')).indexOf(q) !== -1));
     $('cnt').textContent = itens.length + ' de ' + todas.length + ' ficha(s)';
     const corpo = $('corpo'); corpo.innerHTML = '';
     if (!itens.length) {
       const tr = document.createElement('tr'), td = document.createElement('td');
-      td.colSpan = 7; td.className = 'vazio'; td.textContent = todas.length ? 'Nenhuma ficha encontrada para essa busca.' : 'Nenhuma ficha enviada até agora.';
+      td.colSpan = 8; td.className = 'vazio'; td.textContent = todas.length ? 'Nenhuma ficha encontrada para essa busca.' : 'Nenhuma ficha enviada até agora.';
       tr.appendChild(td); corpo.appendChild(tr); return;
     }
     itens.forEach(f => {
       const tr = document.createElement('tr');
-      [['Data/hora', f.quando], ['Piloto', f.nome, 'n'], ['Categorias', f.cats], ['Lote', f.lote], ['Valor', f.valor], ['Telefone', f.tel]].forEach(c => {
+      [['Data/hora', f.quando], ['Evento', f.evento || '—'], ['Piloto', f.nome, 'n'], ['Categorias', f.cats], ['Lote', f.lote], ['Valor', f.valor], ['Telefone', f.tel]].forEach(c => {
         const td = document.createElement('td'); td.dataset.l = c[0]; td.textContent = c[1] || ''; if (c[2]) td.className = c[2]; tr.appendChild(td);
       });
       const ac = document.createElement('td'); ac.className = 'ac';
@@ -130,7 +140,7 @@ td.ac .btn{padding:6px 12px;font-size:.95rem;margin-right:6px}
 
   async function carregar(){
     const m = $('listaMsg'); m.className = 'msg'; m.textContent = 'Carregando...';
-    try { todas = await buscar(chave); m.textContent = ''; desenha(); }
+    try { todas = await buscar(chave); m.textContent = ''; opcoes(); desenha(); }
     catch(e){
       if (e.message === 'senha') { sair('Senha incorreta ou alterada. Entre de novo.'); return; }
       m.className = 'msg err'; m.textContent = 'Não foi possível carregar as fichas. Verifique a conexão e toque em Atualizar.';
@@ -149,7 +159,7 @@ td.ac .btn{padding:6px 12px;font-size:.95rem;margin-right:6px}
     b.disabled = true; m.className = 'msg'; m.textContent = 'Entrando...';
     try {
       todas = await buscar(key); chave = key; guarda.gravar(key);
-      $('login').hidden = true; $('lista').hidden = false; m.textContent = ''; desenha();
+      $('login').hidden = true; $('lista').hidden = false; m.textContent = ''; opcoes(); desenha();
     } catch(e){
       m.className = 'msg err';
       m.textContent = e.message === 'senha' ? 'Senha incorreta.' : 'Não foi possível conectar. Tente novamente.';
@@ -160,6 +170,7 @@ td.ac .btn{padding:6px 12px;font-size:.95rem;margin-right:6px}
   $('entrar').addEventListener('click', () => entrar($('senha').value));
   $('senha').addEventListener('keydown', e => { if (e.key === 'Enter') entrar($('senha').value); });
   $('busca').addEventListener('input', desenha);
+  $('fEvento').addEventListener('change', desenha);
   $('atualizar').addEventListener('click', carregar);
   $('sair').addEventListener('click', () => sair());
   const salva = guarda.ler(); if (salva && API) entrar(salva);

@@ -61,7 +61,7 @@ h1{margin:0;font-size:26px;text-decoration:underline;letter-spacing:.01em}
 
 <div class="sheet" id="sheet">
   <div class="top"><h1>FICHA DE INSCRIÇÃO</h1><div class="chip">CHIP Nº <i></i></div></div>
-  <p class="evt">12ª Etapa Circuito Paulista de Velocross – Grande Final 2026 – Jacutinga</p>
+  <p class="evt" id="evt">12ª Etapa Circuito Paulista de Velocross – Grande Final 2026 – Jacutinga</p>
 
   <div class="r">
     <div class="f"><label>Equipe:</label><div class="v" id="eq"></div></div>
@@ -132,6 +132,7 @@ h1{margin:0;font-size:26px;text-decoration:underline;letter-spacing:.01em}
     cats.forEach(c => { const s = document.createElement('span'); s.textContent = c; box.appendChild(s); });
     if (d.rn || d.rc) { txt('rn', d.rn); txt('rc', d.rc); $('rowResp').hidden = false; }
     if (d.obs) { txt('obs', d.obs); $('rowObs').hidden = false; }
+    if (d.evento) txt('evt', [d.evento, d.local, d.dataEvento].filter(Boolean).join(' – '));
     document.title = 'Ficha – ' + (d.nome || 'piloto');
     $('sheet').hidden = false; $('bar').hidden = false;
   }

@@ -184,7 +184,7 @@ const COR = {1:'#39ff14', 2:'#ffd400', 3:'#1ea7ff'};
 const PADRAO = [{id:'padrao', etapa:'12ª etapa', titulo:'Circuito Paulista Velocross', local:'Jacutinga', destaque:'Grande final da temporada 2026', data:'', lote1:'2026-11-27', lote2:'2026-12-01', regulamento:'https://tamura.esp.br/regulamento-tamura-2026.pdf', precos:[
   {item:'50cc',l1:80,l2:100,dia:130},{item:'Feminino',l1:80,l2:100,dia:130},{item:'65cc',l1:130,l2:160,dia:180},{item:'65cc + 50cc',l1:170,l2:210,dia:250},
   {item:'1 categoria adulto',l1:130,l2:160,dia:180},{item:'2 categorias adulto',l1:200,l2:230,dia:null},
-  {item:'+1 categoria adicional',l1:null,l2:null,dia:100,obs:'Some à inscrição de 1 categoria'},{item:'Passaport Full Pass',l1:230,l2:265,dia:360}]}];
+  {item:'1 categoria adicional',l1:null,l2:null,dia:100,obs:'Some à inscrição de 1 categoria',extra:true},{item:'Passaport Full Pass',l1:230,l2:265,dia:360}]}];
 const brl = v => 'R$ ' + v.toFixed(2).replace('.', ',');
 const $ = id => document.getElementById(id);
 const hoje = (() => { const d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); })();
@@ -193,13 +193,13 @@ const nomeEv = ev => { const t = ((ev.etapa || '') + ' ' + (ev.titulo || '')).tr
 let LOTES = {}, EVENTOS = [], EV = null, lote = 0, escolha = null;
 
 function montaLotes(ev){
-  const mk = (n, nome, ate, k) => ({nome, cor:COR[n], ate, itens: ev.precos.filter(p => p[k] !== null && p[k] !== undefined).map(p => [p.item, p[k], p.obs || ''])});
+  const mk = (n, nome, ate, k) => ({nome, cor:COR[n], ate, itens: ev.precos.filter(p => p[k] !== null && p[k] !== undefined).map(p => [p.item, p[k], p.obs || '', !!p.extra])});
   return {1: mk(1,'1º lote', ev.lote1 || '0000-00-00', 'l1'), 2: mk(2,'2º lote', ev.lote2 || '0000-00-00', 'l2'), 3: mk(3,'Dia da corrida', '9999-12-31', 'dia')};
 }
 function lotesAtivos(){ return [1,2,3].filter(l => hoje <= LOTES[l].ate && LOTES[l].itens.length); }
 
 let extras = new Set();
-const ehExtra = it => it[0].charAt(0) === '+';
+const ehExtra = it => !!it[3] || it[0].charAt(0) === '+';
 const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function setLote(l){
   lote = l; escolha = null; extras = new Set();

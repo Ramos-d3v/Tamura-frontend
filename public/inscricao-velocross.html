@@ -47,6 +47,10 @@ main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
 .lote:disabled{opacity:.35;cursor:not-allowed;text-decoration:line-through}
 .lote:focus-visible,input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .opts{display:grid;gap:8px}
+.desclinha{color:var(--green);font-weight:700;margin:2px 0 0;text-align:right}
+.desclinha:empty{display:none}
+.perfilmsg{color:var(--green);font-weight:700;min-height:0;margin:0 0 10px}
+.perfilmsg:empty{display:none}
 .optsub{margin:8px 0 0;color:var(--muted);font-weight:600;font-size:1rem}
 .opt{display:flex;align-items:center;gap:10px;background:#000;border:2px solid #333;border-radius:12px;padding:10px 12px;cursor:pointer}
 .opt:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,#000)}
@@ -146,6 +150,8 @@ dialog::backdrop{background:rgba(0,0,0,.82)}
 
   <section class="panel" id="pDados">
     <h2>3. Seus dados</h2>
+    <p class="note" style="text-align:left;margin:-4px 0 12px">Já se inscreveu antes? Informe a data de nascimento e o CPF ou o celular, e preenchemos o restante.</p>
+    <p class="perfilmsg" id="perfilMsg" role="status"></p>
     <div class="grid">
       <label class="f full"><span>Nome completo do piloto</span><input type="text" id="nome" autocomplete="name"></label>
       <label class="f"><span>Data de nascimento</span><input type="date" id="nasc"></label>
@@ -173,9 +179,10 @@ dialog::backdrop{background:rgba(0,0,0,.82)}
       <label class="f full"><span>Observações</span><textarea id="obs" rows="2"></textarea></label>
     </div>
     <div class="total"><span>Total da inscrição</span><b id="total">R$ 0,00</b></div>
+    <p class="desclinha" id="descLinha" role="status"></p>
     <p class="err" id="err" role="alert"></p>
     <button type="button" class="send" id="send">Enviar pelo WhatsApp</button>
-    <p class="note">Ao tocar, o WhatsApp abre com sua solicitação pronta. Após o contato, a organização envia o PIX para pagamento pelo próprio WhatsApp e confirma a vaga.</p>
+    <p class="note">Ao tocar, o WhatsApp abre com sua solicitação pronta. Após o contato, a organização envia o PIX para pagamento pelo próprio WhatsApp e confirma a vaga. Seus dados ficam guardados para agilizar as próximas inscrições.</p>
   </section>
 
   <div class="inst" id="inst" hidden><span id="instTxt">Instale o app na tela inicial do seu celular.</span><button type="button" id="instBtn">Instalar app</button></div>
@@ -208,6 +215,7 @@ const hoje = (() => { const d = new Date(); return d.getFullYear()+'-'+String(d.
 const isoBr = s => s ? s.split('-').reverse().join('/') : '';
 const nomeEv = ev => { const t = ((ev.etapa || '') + ' ' + (ev.titulo || '')).trim(); return t.charAt(0).toUpperCase() + t.slice(1); };
 let LOTES = {}, EVENTOS = [], EV = null, lote = 0, escolha = null;
+let desconto = {pct:0, motivo:''};
 
 function montaLotes(ev){
   const mk = (n, nome, ate, k) => ({nome, cor:COR[n], ate, itens: ev.precos.filter(p => p[k] !== null && p[k] !== undefined).map(p => [p.item, p[k], p.obs || '', !!p.extra])});
@@ -232,7 +240,7 @@ function setLote(l){
   $('opts').querySelectorAll('input[type=checkbox]').forEach(c => c.addEventListener('change', () => { if (c.checked) extras.add(+c.value); else extras.delete(+c.value); atualiza(); }));
   atualiza();
 }
-function totalSel(){
+function totalBruto(){
   if (escolha === null) return 0;
   const its = LOTES[lote].itens; let t = its[escolha][1];
   extras.forEach(i => { t += its[i][1]; });
@@ -243,7 +251,15 @@ function nomeSel(){
   const its = LOTES[lote].itens;
   return [its[escolha][0]].concat(Array.from(extras).sort((a, b) => a - b).map(i => its[i][0].replace(/^\+\s*/, ''))).join(' + ');
 }
-function atualiza(){ $('total').textContent = brl(totalSel()); }
+function totalSel(){
+  const b = totalBruto();
+  return desconto.pct > 0 ? Math.round(b * (100 - desconto.pct)) / 100 : b;
+}
+function atualiza(){
+  const b = totalBruto(), f = totalSel();
+  $('total').textContent = brl(f);
+  $('descLinha').textContent = (desconto.pct > 0 && b > 0) ? `Desconto de assiduidade (${desconto.pct}%): de ${brl(b)} por ${brl(f)}` : '';
+}
 document.querySelectorAll('.lote').forEach(b => b.addEventListener('click', () => setLote(+b.dataset.l)));
 
 function badge(id, rotulo, valor){
@@ -392,6 +408,65 @@ $('cep').addEventListener('input', e => {
 });
 $('uf').addEventListener('input', e => { e.target.value = e.target.value.replace(/[^a-zA-Z]/g,'').toUpperCase(); });
 
+// ---- Reconhecimento de pilotos já cadastrados (data de nascimento + CPF ou celular) ----
+const APIP = (window.VELOCROSS_API || '').indexOf('https://') === 0 ? window.VELOCROSS_API : '';
+const tentados = new Set(), autoPreenchidos = new Set();
+let timerPerfil = null;
+const soDigitos = t => String(t || '').replace(/\D/g, '');
+const CAMPOS_PERFIL = {nome:'nome', ap:'apelido', rg:'rg', conv:'conv', eq:'equipe', cep:'cep', rua:'rua', endnum:'endnum', compl:'compl', bairro:'bairro', cidade:'cidade', uf:'uf', tel:'tel', urg:'urg', rn:'rnome', rc:'rcpf', moto:'moto', num:'num'};
+function identificadores(){
+  const l = [];
+  if (!semCpf() && cpfOk(gv('cpf'))) l.push(soDigitos(gv('cpf')));
+  if (soDigitos(gv('tel')).length >= 10) l.push(soDigitos(gv('tel')));
+  if (cpfOk(gv('rcpf'))) l.push(soDigitos(gv('rcpf')));
+  return l;
+}
+function aplicaPerfil(p){
+  Object.keys(CAMPOS_PERFIL).forEach(k => {
+    const id = CAMPOS_PERFIL[k], el = $(id), v = p[k] || '';
+    if (!v) return;
+    if (el.value.trim() === '' || autoPreenchidos.has(id)) { el.value = v; autoPreenchidos.add(id); }
+  });
+  if (p.semcpf) { $('semcpf').checked = true; $('cpf').value = ''; $('cpf').disabled = true; }
+  else if (p.cpf && ($('cpf').value.trim() === '' || autoPreenchidos.has('cpf'))) { $('cpf').value = p.cpf; autoPreenchidos.add('cpf'); }
+  atualizaResp();
+  $('perfilMsg').textContent = '\u2713 Cadastro encontrado: dados preenchidos. Confira e corrija o que mudou.';
+}
+const resultadoPerfil = new Map(); // "identificador|nascimento" -> desconto encontrado
+function recalcDesconto(){
+  const nasc = $('nasc').value; let melhor = {pct:0, motivo:''};
+  identificadores().forEach(id => { const r = resultadoPerfil.get(id + '|' + nasc); if (r && r.pct > melhor.pct) melhor = r; });
+  desconto = melhor; atualiza();
+}
+async function buscaPerfil(){
+  const nasc = $('nasc').value;
+  if (!APIP || !nasc) return;
+  for (const ident of identificadores()) {
+    const chave = ident + '|' + nasc;
+    if (tentados.has(chave)) continue;
+    tentados.add(chave);
+    try {
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 8000);
+      const r = await fetch(APIP, {method:'POST', body: JSON.stringify({action:'perfil', id: ident, nasc: nasc}), signal: ctl.signal});
+      clearTimeout(t);
+      const j = await r.json();
+      if (j && j.ok) {
+        const d = j.desconto || {};
+        resultadoPerfil.set(chave, {pct: Number(d.pct) || 0, motivo: d.motivo || ''});
+        if (j.perfil) aplicaPerfil(j.perfil);
+        recalcDesconto();
+        return;
+      }
+      resultadoPerfil.set(chave, {pct: 0, motivo: ''});
+    } catch (e) { tentados.delete(chave); }
+  }
+  recalcDesconto();
+}
+function agendaBusca(){ recalcDesconto(); clearTimeout(timerPerfil); timerPerfil = setTimeout(buscaPerfil, 700); }
+['nasc', 'cpf', 'tel', 'rcpf'].forEach(id => { $(id).addEventListener('input', agendaBusca); $(id).addEventListener('change', agendaBusca); });
+$('semcpf').addEventListener('change', agendaBusca);
+Object.keys(CAMPOS_PERFIL).map(k => CAMPOS_PERFIL[k]).concat(['cpf']).forEach(id => $(id).addEventListener('input', () => autoPreenchidos.delete(id)));
+
 const modalCrono = $('modalCrono'), cImg = $('cronoImg'), NIVEIS = [1, 1.8, 2.8];
 let nivel = 0;
 function zoomCrono(n){
@@ -469,6 +544,7 @@ $('send').addEventListener('click', async () => {
     `🗓️ Lote: *${LOTES[lote].nome}*`,
     `🏍️ Inscrição: *${it[0]}*`,
     `💰 Valor: *${brl(it[1])}*`,
+    desconto.pct > 0 ? `🏷️ Desconto de assiduidade: ${desconto.pct}% (valor original ${brl(totalBruto())})` : null,
     '',
     `👤 Piloto: ${g('nome')}`,
     `🎂 Nascimento: ${d}/${m}/${a}`,
@@ -485,7 +561,10 @@ $('send').addEventListener('click', async () => {
   const FICHA_URL = (/tamura\.esp\.br$/.test(location.hostname) ? location.origin : 'https://tamura.esp.br') + '/ficha-inscricao.html';
   const API = (window.VELOCROSS_API || '').indexOf('https://') === 0 ? window.VELOCROSS_API : '';
   const resp = menor() || semCpf();
-  const dados = {evento:nomeEv(EV), eventoId:EV.id, local:EV.local||'', dataEvento:isoBr(EV.data), eq:g('equipe'), nasc:`${d}/${m}/${a}`, ap:g('apelido'), nome:g('nome'), rg:g('rg'), cpf:semCpf()?'NÃO POSSUI':g('cpf'), conv:g('conv'), end:endereco(), tel:g('tel'), urg:g('urg'), moto:g('moto'), num:g('num'), cats:g('cats').split(',').map(s=>s.trim()).filter(Boolean), lote:LOTES[lote].nome, insc:it[0], valor:brl(it[1]), rn:resp?g('rnome'):'', rc:resp?g('rcpf'):'', obs:g('obs')};
+  const dados = {valorOriginal:brl(totalBruto()), descontoPct:desconto.pct, evento:nomeEv(EV), eventoId:EV.id, local:EV.local||'', dataEvento:isoBr(EV.data), eq:g('equipe'), nasc:`${d}/${m}/${a}`, ap:g('apelido'), nome:g('nome'), rg:g('rg'), cpf:semCpf()?'NÃO POSSUI':g('cpf'), conv:g('conv'), end:endereco(), tel:g('tel'), urg:g('urg'), moto:g('moto'), num:g('num'), cats:g('cats').split(',').map(s=>s.trim()).filter(Boolean), lote:LOTES[lote].nome, insc:it[0], valor:brl(it[1]), rn:resp?g('rnome'):'', rc:resp?g('rcpf'):'', obs:g('obs')};
+  const perfil = {nome:g('nome'), nasc:$('nasc').value, ap:g('apelido'), cpf:semCpf()?'':g('cpf'), semcpf:semCpf(), rg:g('rg'), conv:g('conv'), eq:g('equipe'),
+    cep:g('cep'), rua:g('rua'), endnum:g('endnum'), compl:g('compl'), bairro:g('bairro'), cidade:g('cidade'), uf:g('uf'),
+    tel:g('tel'), urg:g('urg'), rn:resp?g('rnome'):'', rc:resp?g('rcpf'):'', moto:g('moto'), num:g('num')};
   const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(dados)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
   let link = FICHA_URL + '#d=' + b64; // link longo (reserva, caso o salvamento falhe)
   if (API) {
@@ -493,7 +572,7 @@ $('send').addEventListener('click', async () => {
     btn.disabled = true; btn.textContent = 'Enviando...';
     try {
       const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 9000);
-      const r = await fetch(API, {method:'POST', body: JSON.stringify({action:'save', data: dados}), signal: ctl.signal});
+      const r = await fetch(API, {method:'POST', body: JSON.stringify({action:'save', data: dados, perfil: perfil}), signal: ctl.signal});
       clearTimeout(t);
       const j = await r.json();
       if (j && j.ok && j.id) link = FICHA_URL + '#id=' + j.id;

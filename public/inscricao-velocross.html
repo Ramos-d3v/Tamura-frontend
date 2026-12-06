@@ -153,8 +153,11 @@ dialog::backdrop{background:rgba(0,0,0,.82)}
     <p class="note" style="text-align:left;margin:-4px 0 12px">Já se inscreveu antes? Informe a data de nascimento e o CPF ou o celular, e preenchemos o restante.</p>
     <p class="perfilmsg" id="perfilMsg" role="status"></p>
     <div class="grid">
-      <label class="f full"><span>Nome completo do piloto</span><input type="text" id="nome" autocomplete="name"></label>
+      <label class="f"><span>Seu WhatsApp</span><input type="tel" id="tel" inputmode="tel" placeholder="(11) 90000-0000" autocomplete="tel"></label>
       <label class="f"><span>Data de nascimento</span><input type="date" id="nasc"></label>
+      <label class="f full"><span>Nome completo do piloto</span><input type="text" id="nome" autocomplete="name"></label>
+      
+      
       <label class="f"><span>Apelido (opcional)</span><input type="text" id="apelido" maxlength="30"></label>
       <div class="f"><label class="f" for="cpf"><span>CPF do piloto</span></label><input type="text" id="cpf" inputmode="numeric" placeholder="000.000.000-00" maxlength="14"><label class="semcpf"><input type="checkbox" id="semcpf"> Piloto não possui CPF</label></div>
       <label class="f"><span>RG do piloto (opcional)</span><input type="text" id="rg" maxlength="20"></label>
@@ -167,7 +170,7 @@ dialog::backdrop{background:rgba(0,0,0,.82)}
       <label class="f"><span>Cidade</span><input type="text" id="cidade" autocomplete="address-level2"></label>
       <label class="f"><span>UF</span><input type="text" id="uf" maxlength="2" autocomplete="address-level1"></label>
       <label class="f"><span>Equipe (se tiver)</span><input type="text" id="equipe"></label>
-      <label class="f"><span>Seu WhatsApp</span><input type="tel" id="tel" inputmode="tel" placeholder="(11) 90000-0000" autocomplete="tel"></label>
+      
       <label class="f"><span>Tel. de acompanhante (urgência)</span><input type="tel" id="urg" inputmode="tel" placeholder="(11) 90000-0000"></label>
       <label class="f"><span>Convênio médico (opcional)</span><input type="text" id="conv" maxlength="40"></label>
       <label class="f"><span>Moto / cilindrada</span><input type="text" id="moto" placeholder="Ex.: KTM 65"></label>

@@ -74,7 +74,7 @@ td.ac .btn{padding:6px 12px;font-size:.95rem;margin-right:6px}
       <p class="msg" id="listaMsg" role="status"></p>
       <div class="wrap">
         <table>
-          <thead><tr><th>Data/hora</th><th>Evento</th><th>Piloto</th><th>Categorias</th><th>Lote</th><th>Valor</th><th>Telefone</th><th></th></tr></thead>
+          <thead><tr><th>Data/hora</th><th>Evento</th><th>Piloto</th><th>Categorias</th><th>Lote</th><th>Valor</th><th>Desconto</th><th>Telefone</th><th></th></tr></thead>
           <tbody id="corpo"></tbody>
         </table>
       </div>
@@ -117,12 +117,12 @@ td.ac .btn{padding:6px 12px;font-size:.95rem;margin-right:6px}
     const corpo = $('corpo'); corpo.innerHTML = '';
     if (!itens.length) {
       const tr = document.createElement('tr'), td = document.createElement('td');
-      td.colSpan = 8; td.className = 'vazio'; td.textContent = todas.length ? 'Nenhuma ficha encontrada para essa busca.' : 'Nenhuma ficha enviada até agora.';
+      td.colSpan = 9; td.className = 'vazio'; td.textContent = todas.length ? 'Nenhuma ficha encontrada para essa busca.' : 'Nenhuma ficha enviada até agora.';
       tr.appendChild(td); corpo.appendChild(tr); return;
     }
     itens.forEach(f => {
       const tr = document.createElement('tr');
-      [['Data/hora', f.quando], ['Evento', f.evento || '—'], ['Piloto', f.nome, 'n'], ['Categorias', f.cats], ['Lote', f.lote], ['Valor', f.valor], ['Telefone', f.tel]].forEach(c => {
+      [['Data/hora', f.quando], ['Evento', f.evento || '—'], ['Piloto', f.nome, 'n'], ['Categorias', f.cats], ['Lote', f.lote], ['Valor', f.valor], ['Desconto', f.desconto ? f.desconto + '%' : '—'], ['Telefone', f.tel]].forEach(c => {
         const td = document.createElement('td'); td.dataset.l = c[0]; td.textContent = c[1] || ''; if (c[2]) td.className = c[2]; tr.appendChild(td);
       });
       const ac = document.createElement('td'); ac.className = 'ac';

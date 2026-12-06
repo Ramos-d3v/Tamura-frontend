@@ -93,6 +93,8 @@ h1{margin:0;font-size:26px;text-decoration:underline;letter-spacing:.01em}
       <div class="f w2"><label>Inscrição:</label><div class="v" id="insc"></div></div>
       <div class="f"><label>Valor:</label><div class="v" id="valor"></div></div>
     </div>
+    <div class="r" id="rowDesc" hidden><div class="f"><label>Desconto:</label><div class="v" id="desc"></div></div></div>
+    <div class="r" id="rowAlerta" hidden><div class="f"><div class="v" id="alerta" style="color:#b00020;border-bottom:0"></div></div></div>
     <div class="r" id="rowResp" hidden>
       <div class="f w2"><label>Responsável:</label><div class="v" id="rn"></div></div>
       <div class="f cpfr"><label>CPF do responsável:</label><div class="v" id="rc"></div></div>
@@ -131,6 +133,8 @@ h1{margin:0;font-size:26px;text-decoration:underline;letter-spacing:.01em}
     const box = document.querySelector('.cats');
     cats.forEach(c => { const s = document.createElement('span'); s.textContent = c; box.appendChild(s); });
     if (d.rn || d.rc) { txt('rn', d.rn); txt('rc', d.rc); $('rowResp').hidden = false; }
+    if (Number(d.descontoPct) > 0) { txt('desc', d.descontoPct + '% de assiduidade' + (d.valorOriginal ? ' (valor original ' + d.valorOriginal + ')' : '')); $('rowDesc').hidden = false; }
+    if (d.alerta) { txt('alerta', d.alerta); $('rowAlerta').hidden = false; }
     if (d.obs) { txt('obs', d.obs); $('rowObs').hidden = false; }
     if (d.evento) txt('evt', [d.evento, d.local, d.dataEvento].filter(Boolean).join(' – '));
     document.title = 'Ficha – ' + (d.nome || 'piloto');

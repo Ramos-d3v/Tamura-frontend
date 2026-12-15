@@ -16,7 +16,7 @@ body{margin:0;background:#e3e3e3;font-family:Arial,Helvetica,sans-serif;color:#0
 .top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:4px}
 h1{margin:0;font-size:26px;text-decoration:underline;letter-spacing:.01em}
 .chip{display:flex;align-items:flex-end;gap:6px;font-weight:700;font-size:18px}
-.chip i{display:inline-block;width:110px;border-bottom:2px solid #000;height:20px}
+.chip i{display:inline-block;width:110px;border-bottom:2px solid #000;height:22px;line-height:20px;text-align:center;font-style:normal;font-size:18px}
 .evt{font-size:12px;margin:0 0 16px;color:#222}
 .r{display:flex;gap:18px;margin-bottom:13px}
 .f{display:flex;align-items:flex-end;gap:6px;flex:1;min-width:0}
@@ -61,7 +61,7 @@ h1{margin:0;font-size:26px;text-decoration:underline;letter-spacing:.01em}
 <div class="erro" id="erro" hidden>Link da ficha inválido ou incompleto. Peça ao piloto para reenviar a inscrição pelo formulário.</div>
 
 <div class="sheet" id="sheet">
-  <div class="top"><h1>FICHA DE INSCRIÇÃO</h1><div class="chip">CHIP Nº <i></i></div></div>
+  <div class="top"><h1>FICHA DE INSCRIÇÃO</h1><div class="chip">CHIP Nº <i id="chip"></i></div></div>
   <p class="evt" id="evt">12ª Etapa Circuito Paulista de Velocross – Grande Final 2026 – Jacutinga</p>
 
   <div class="r">
@@ -136,6 +136,7 @@ h1{margin:0;font-size:26px;text-decoration:underline;letter-spacing:.01em}
     if (d.rn || d.rc) { txt('rn', d.rn); txt('rc', d.rc); $('rowResp').hidden = false; }
     if (Number(d.descontoPct) > 0) { txt('desc', d.descontoPct + '% de assiduidade' + (d.valorOriginal ? ' (valor original ' + d.valorOriginal + ')' : '')); $('rowDesc').hidden = false; }
     if (d.alerta) { txt('alerta', d.alerta); $('rowAlerta').hidden = false; }
+    if (d.chip) txt('chip', d.chip);
     if (d.obs) { txt('obs', d.obs); $('rowObs').hidden = false; }
     if (d.evento) txt('evt', [d.evento, d.local, d.dataEvento].filter(Boolean).join(' – '));
     document.title = 'Ficha – ' + (d.nome || 'piloto');

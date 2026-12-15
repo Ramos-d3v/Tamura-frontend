@@ -35,8 +35,8 @@ th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #2a2a2a;vertical-
 th{font-family:'Anton',Impact,sans-serif;font-weight:400;text-transform:uppercase;color:var(--yellow);font-size:1rem;white-space:nowrap}
 td.n{font-weight:700}
 td[data-l="Telefone"],td[data-l="Data/hora"],td[data-l="Valor"],td[data-l="Lote"]{white-space:nowrap}
-td.ac{white-space:nowrap}
-td.ac .btn{padding:6px 12px;font-size:.95rem;margin-right:6px}
+td.ac{min-width:270px}
+td.ac .btn{padding:6px 12px;font-size:.95rem;margin:0 6px 6px 0}
 .vazio{text-align:center;color:var(--muted);padding:24px}
 @media(max-width:700px){
   thead{display:none}
@@ -46,6 +46,20 @@ td.ac .btn{padding:6px 12px;font-size:.95rem;margin-right:6px}
   td::before{content:attr(data-l) ': ';color:var(--muted)}
   td.ac::before{content:''}
 }
+dialog{padding:0;border:3px solid var(--yellow);border-radius:18px;background:var(--panel);color:var(--text);width:calc(100% - 24px);max-width:720px;max-height:90vh;box-shadow:0 0 30px rgba(255,212,0,.3)}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:rgba(0,0,0,.82)}
+.mh{padding:14px 18px;border-bottom:2px solid #333}.mh h2{font-family:'Anton',Impact,sans-serif;font-weight:400;text-transform:uppercase;font-size:1.5rem;color:var(--yellow);margin:0}.mh p{margin:4px 0 0;color:var(--muted);font-size:1rem}
+.mb{padding:14px 18px;overflow-y:auto;flex:1}
+.mf{display:flex;gap:10px;padding:12px 18px;border-top:2px solid #333}
+.mf button{flex:1;font-family:'Anton',Impact,sans-serif;font-size:1.1rem;text-transform:uppercase;border:0;border-radius:12px;padding:12px;cursor:pointer}
+.mf .ok{background:var(--yellow);color:#000}.mf .cl{background:#333;color:#fff}.mf button:disabled{opacity:.6;cursor:wait}
+.edgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.edgrid label{display:block}.edgrid .full{grid-column:1/-1}
+.edgrid label span{display:block;color:var(--muted);margin-bottom:2px;font-weight:600}
+@media(max-width:560px){.edgrid{grid-template-columns:1fr}}
+.chk{display:flex;gap:8px;align-items:flex-start;margin-top:12px;color:#ffb3b3;font-weight:600}
+.chk input{accent-color:var(--yellow);width:20px;height:20px;margin:2px 0 0;flex:none}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -82,6 +96,16 @@ td.ac .btn{padding:6px 12px;font-size:.95rem;margin-right:6px}
   </section>
 </main>
 
+<dialog id="modalEd" aria-labelledby="edTitulo">
+  <div class="mh"><h2 id="edTitulo">Editar ficha</h2><p>As alterações valem para a ficha impressa e para esta lista. O cadastro do piloto não é alterado.</p></div>
+  <div class="mb">
+    <div class="edgrid" id="edGrid"></div>
+    <label class="chk" id="edAlertaBox" hidden><input type="checkbox" id="edLimpa"><span>Remover o aviso de conferência desta ficha: <em id="edAlertaTxt"></em></span></label>
+    <p class="msg" id="edMsg" role="status"></p>
+  </div>
+  <div class="mf"><button type="button" class="cl" id="edFechar">Cancelar</button><button type="button" class="ok" id="edSalvar">Salvar alterações</button></div>
+</dialog>
+
 <script>
 (function(){
   const $ = id => document.getElementById(id);
@@ -100,6 +124,58 @@ td.ac .btn{padding:6px 12px;font-size:.95rem;margin-right:6px}
     if (!j || !j.ok) { const e = new Error(j && j.erro || 'erro'); throw e; }
     return j.fichas || [];
   }
+
+  const CAMPOS = [
+    ['nome','Nome completo','full'], ['ap','Apelido'], ['nasc','Nascimento (dd/mm/aaaa)'], ['cpf','CPF'], ['rg','RG'], ['conv','Convênio médico'],
+    ['eq','Equipe'], ['end','Endereço','full'], ['tel','Telefone (WhatsApp)'], ['urg','Tel. de acompanhante (urgência)'], ['moto','Moto'], ['num','Número da moto'],
+    ['cats','Categorias (separe por vírgula)','full'], ['lote','Lote'], ['valor','Valor'], ['insc','Inscrição','full'], ['chip','Nº do chip'],
+    ['rn','Responsável'], ['rc','CPF do responsável'], ['obs','Observações','full']
+  ];
+  const dlg = $('modalEd');
+  let editId = '';
+  (function montaEditor(){
+    const g = $('edGrid');
+    CAMPOS.forEach(c => {
+      const l = document.createElement('label'); if (c[2]) l.className = 'full';
+      const sp = document.createElement('span'); sp.textContent = c[1];
+      const i = document.createElement('input'); i.type = 'text'; i.id = 'ed_' + c[0]; i.maxLength = c[0] === 'obs' ? 500 : 200; i.autocomplete = 'off';
+      l.appendChild(sp); l.appendChild(i); g.appendChild(l);
+    });
+  })();
+  function edMsg(t, erro){ const m = $('edMsg'); m.textContent = t; m.className = 'msg' + (erro ? ' err' : ''); }
+  async function abreEditor(id, nome){
+    editId = id; $('edTitulo').textContent = 'Editar ficha – ' + nome;
+    edMsg('Carregando ficha...'); $('edSalvar').disabled = true; $('edAlertaBox').hidden = true; $('edLimpa').checked = false;
+    CAMPOS.forEach(c => { $('ed_' + c[0]).value = ''; });
+    dlg.showModal();
+    try {
+      const r = await fetch(API + '?id=' + encodeURIComponent(id));
+      const j = await r.json();
+      if (!j || !j.ok || !j.data) throw new Error('nao');
+      const d = j.data;
+      CAMPOS.forEach(c => { const v = d[c[0]]; $('ed_' + c[0]).value = Array.isArray(v) ? v.join(', ') : (v || ''); });
+      if (d.alerta) { $('edAlertaBox').hidden = false; $('edAlertaTxt').textContent = d.alerta; }
+      edMsg(''); $('edSalvar').disabled = false;
+    } catch (e) { edMsg('Não foi possível carregar a ficha. Feche e tente de novo.', true); }
+  }
+  async function salvaEdicao(){
+    const data = {}; CAMPOS.forEach(c => { data[c[0]] = $('ed_' + c[0]).value; });
+    if (!data.nome.trim()) { edMsg('Informe o nome do piloto.', true); return; }
+    if (!data.cats.trim()) { edMsg('Informe ao menos uma categoria.', true); return; }
+    $('edSalvar').disabled = true; edMsg('Salvando...');
+    try {
+      const r = await fetch(API, {method:'POST', body: JSON.stringify({action:'editar', key: chave, id: editId, data: data, limparAlerta: $('edLimpa').checked})});
+      const j = await r.json();
+      if (!j || !j.ok) throw new Error((j && j.erro) || 'erro');
+      dlg.close(); await carregar();
+      const m = $('listaMsg'); m.className = 'msg ok'; m.textContent = 'Ficha atualizada.';
+    } catch (e) {
+      edMsg(e.message === 'senha' ? 'Senha inválida. Saia e entre de novo.' : 'Não foi possível salvar. Tente novamente.', true);
+      $('edSalvar').disabled = false;
+    }
+  }
+  $('edFechar').addEventListener('click', () => dlg.close());
+  $('edSalvar').addEventListener('click', salvaEdicao);
 
   function opcoes(){
     const sel = $('fEvento'), atual = sel.value;
@@ -122,7 +198,7 @@ td.ac .btn{padding:6px 12px;font-size:.95rem;margin-right:6px}
     }
     itens.forEach(f => {
       const tr = document.createElement('tr');
-      [['Data/hora', f.quando], ['Evento', f.evento || '—'], ['Piloto', f.nome, 'n'], ['Categorias', f.cats], ['Lote', f.lote], ['Valor', f.valor], ['Desconto', f.desconto ? f.desconto + '%' : '—'], ['Telefone', f.tel]].forEach(c => {
+      [['Data/hora', f.quando], ['Evento', f.evento || '—'], ['Piloto', f.nome + (f.editado ? ' \u270e' : ''), 'n'], ['Categorias', f.cats], ['Lote', f.lote], ['Valor', f.valor], ['Desconto', f.desconto ? f.desconto + '%' : '—'], ['Telefone', f.tel]].forEach(c => {
         const td = document.createElement('td'); td.dataset.l = c[0]; td.textContent = c[1] || ''; if (c[2]) td.className = c[2]; tr.appendChild(td);
       });
       const ac = document.createElement('td'); ac.className = 'ac';
@@ -134,7 +210,8 @@ td.ac .btn{padding:6px 12px;font-size:.95rem;margin-right:6px}
         try { await navigator.clipboard.writeText(full); b.textContent = 'Copiado!'; } catch(e){ window.prompt('Copie o link:', full); }
         setTimeout(() => { b.textContent = 'Copiar link'; }, 1800);
       });
-      ac.appendChild(a); ac.appendChild(b); tr.appendChild(ac); corpo.appendChild(tr);
+      const ed = document.createElement('button'); ed.type = 'button'; ed.className = 'btn sec'; ed.textContent = 'Editar'; ed.addEventListener('click', () => abreEditor(f.id, f.nome));
+      ac.appendChild(a); ac.appendChild(b); ac.appendChild(ed); tr.appendChild(ac); corpo.appendChild(tr);
     });
   }
 

@@ -221,7 +221,7 @@ let desconto = {pct:0, motivo:''};
 let catsPronto = false, catsLivres = [];
 
 function montaLotes(ev){
-  const mk = (n, nome, ate, k) => ({nome, cor:COR[n], ate, itens: ev.precos.filter(p => p[k] !== null && p[k] !== undefined).map(p => [p.item, p[k], p.obs || '', !!p.extra])});
+  const mk = (n, nome, ate, k) => ({nome, cor:COR[n], ate, itens: ev.precos.filter(p => p[k] !== null && p[k] !== undefined).map(p => [String(p.item).replace(/^1\s+categoria\s+adulto$/i, '1 Categoria').replace(/^2\s+categorias\s+adulto$/i, '2 Categorias'), p[k], p.obs || '', !!p.extra])});
   return {1: mk(1,'1º lote', ev.lote1 || '0000-00-00', 'l1'), 2: mk(2,'2º lote', ev.lote2 || '0000-00-00', 'l2'), 3: mk(3,'Dia da corrida', '9999-12-31', 'dia')};
 }
 function lotesAtivos(){ return [1,2,3].filter(l => hoje <= LOTES[l].ate && LOTES[l].itens.length); }
@@ -298,17 +298,20 @@ function montaSelect(){
   sel.addEventListener('change', () => aplicaEvento(EVENTOS[+sel.value]));
 }
 async function iniciar(){
-  let lista = null;
+  let lista = null, codigo = '';
   const api0 = (window.VELOCROSS_API || '').indexOf('https://') === 0 ? window.VELOCROSS_API : '';
-  if (api0) {
+  if (!api0) codigo = 'C1'; // endereço da planilha não configurado
+  else {
     try {
-      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 8000);
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 10000);
       const r = await fetch(api0 + '?action=eventos', {signal: ctl.signal}); clearTimeout(t);
-      const j = await r.json();
+      let j = null;
+      try { j = JSON.parse(await r.text()); } catch (e) { codigo = 'C3'; } // resposta não é JSON (permissão da implantação)
       if (j && j.ok && Array.isArray(j.eventos)) lista = j.eventos;
-    } catch (e) {}
+      else if (!codigo) codigo = 'C4'; // resposta sem a lista de provas (código antigo na implantação)
+    } catch (e) { codigo = 'C2'; } // sem resposta: rede, endereço errado ou acesso bloqueado
   }
-  if (!lista) { $('carga').textContent = 'Não foi possível carregar as provas agora. Verifique a conexão e toque em “Atualizar página”.'; return; }
+  if (!lista) { $('carga').textContent = 'Não foi possível carregar as provas agora. Verifique a conexão e toque em “Atualizar página”. (código ' + codigo + ')'; return; }
   EVENTOS = lista.filter(e => !e.data || e.data >= hoje);
   if (!EVENTOS.length) { $('carga').textContent = 'Não há provas com inscrições abertas no momento. Acompanhe nossas redes e o WhatsApp (11) 94072-6320.'; return; }
   montaSelect(); aplicaEvento(EVENTOS[0]);

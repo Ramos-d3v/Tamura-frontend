@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Comunicados – Velocross</title>
+<script src="/velocross-config.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0a;--panel:#141414;--text:#f5f5f5;--muted:#b5b5b5;--yellow:#ffd400;--green:#39ff14;--red:#e0161b;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg) radial-gradient(ellipse at top right,#3a1a0a 0,transparent 55%),radial-gradient(ellipse at bottom left,#4a0a0c 0,transparent 50%);background-attachment:fixed;color:var(--text);font-family:'Barlow Condensed','Arial Narrow',Arial,sans-serif;font-size:18px;line-height:1.35;min-height:100vh}
+h1{font-family:'Anton',Impact,sans-serif;font-weight:400;text-transform:uppercase;margin:0;font-size:clamp(1.8rem,6vw,2.6rem)}
+h1 em{color:var(--yellow);font-style:normal}
+main{max-width:900px;margin:0 auto;padding:20px 16px 48px}
+.panel{background:var(--panel);border:3px solid var(--yellow);border-radius:18px;padding:18px;box-shadow:0 0 22px rgba(255,212,0,.25)}
+label{display:block;font-weight:600;color:var(--muted);margin-bottom:4px}
+input[type=text],input[type=password],input[type=date],textarea{width:100%;font:inherit;font-size:1.1rem;background:#000;color:var(--text);border:2px solid #333;border-radius:10px;padding:10px 12px}
+textarea{resize:vertical;min-height:130px}
+input:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+input:focus,textarea:focus{border-color:var(--yellow)}
+.btn{font-family:'Anton',Impact,sans-serif;font-size:1.05rem;text-transform:uppercase;background:var(--yellow);color:#000;border:0;border-radius:10px;padding:9px 16px;cursor:pointer;text-decoration:none;display:inline-block}
+.btn.sec{background:transparent;color:var(--yellow);border:2px solid var(--yellow)}
+.btn.red{background:transparent;color:#ff8a8a;border:2px solid #ff8a8a}
+.btn:disabled{opacity:.6;cursor:wait}
+.msg{min-height:1.3em;margin:8px 0 0;font-weight:700}.msg.err{color:#ff6b6b}.msg.ok{color:var(--green)}
+#login{max-width:420px;margin:40px auto}#login .btn{width:100%;margin-top:12px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.card{border:2px solid #2a2a2a;border-radius:14px;padding:12px 14px;margin-bottom:12px;background:#000}
+.card h3{margin:0 0 4px;font-family:'Anton',Impact,sans-serif;font-weight:400;text-transform:uppercase;font-size:1.3rem}
+.card p{margin:0 0 8px;color:var(--muted)}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.tag{border-radius:999px;padding:2px 10px;font-size:.95rem;font-weight:700;border:2px solid #444;color:var(--muted)}
+.tag.ok{border-color:var(--green);color:var(--green)}.tag.aviso{border-color:var(--yellow);color:var(--yellow)}
+.vazio{text-align:center;color:var(--muted);padding:24px}
+dialog{padding:0;border:3px solid var(--yellow);border-radius:18px;background:var(--panel);color:var(--text);width:calc(100% - 24px);max-width:680px;max-height:92vh;box-shadow:0 0 30px rgba(255,212,0,.3)}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:rgba(0,0,0,.82)}
+.mh{padding:14px 18px;border-bottom:2px solid #333}.mh h2{font-family:'Anton',Impact,sans-serif;font-weight:400;text-transform:uppercase;font-size:1.5rem;color:var(--yellow);margin:0}
+.mb{padding:14px 18px;overflow-y:auto;flex:1;display:grid;gap:12px}
+.mf{display:flex;gap:10px;padding:12px 18px;border-top:2px solid #333}
+.mf button{flex:1;font-family:'Anton',Impact,sans-serif;font-size:1.1rem;text-transform:uppercase;border:0;border-radius:12px;padding:12px;cursor:pointer}
+.mf .ok{background:var(--yellow);color:#000}.mf .cl{background:#333;color:#fff}.mf button:disabled{opacity:.6;cursor:wait}
+.datas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chk{display:flex;gap:8px;align-items:center;font-weight:600;color:var(--text);margin:0}
+.chk input{accent-color:var(--yellow);width:20px;height:20px;margin:0}
+.dica{color:var(--muted);font-size:1rem;margin:2px 0 0}
+#prevWrap{display:none}
+#prevWrap.on{display:block}
+#prev{max-width:100%;max-height:260px;display:block;border-radius:8px;margin-bottom:8px}
+@media(max-width:520px){.datas{grid-template-columns:1fr}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <section class="panel" id="login">
+    <h1>Comunicados <em>Velocross</em></h1>
+    <p style="color:var(--muted)">Área da organização. Digite a senha para gerenciar os comunicados.</p>
+    <label for="senha">Senha</label>
+    <input type="password" id="senha" autocomplete="current-password">
+    <button type="button" class="btn" id="entrar">Entrar</button>
+    <p class="msg" id="loginMsg" role="alert"></p>
+  </section>
+
+  <section id="lista" hidden>
+    <div class="top">
+      <h1>Comunicados</h1>
+      <div>
+        <button type="button" class="btn" id="novo">+ Novo comunicado</button>
+        <a class="btn sec" href="fichas.html">Fichas</a>
+        <button type="button" class="btn sec" id="sair">Sair</button>
+      </div>
+    </div>
+    <p class="msg" id="listaMsg" role="status"></p>
+    <div id="cards"></div>
+  </section>
+</main>
+
+<dialog id="modalForm" aria-labelledby="mfTitulo">
+  <div class="mh"><h2 id="mfTitulo">Novo comunicado</h2></div>
+  <div class="mb">
+    <div><label for="fTitulo">Título</label><input type="text" id="fTitulo" maxlength="120" autocomplete="off"></div>
+    <div><label for="fTexto">Texto</label><textarea id="fTexto" maxlength="4000"></textarea>
+      <p class="dica">Pule linhas normalmente. Endereços que começam com https:// viram links clicáveis.</p></div>
+    <div>
+      <label for="fImagem">Imagem (opcional)</label>
+      <div id="prevWrap"><img id="prev" alt="Prévia da imagem do comunicado"><label class="chk" id="remWrap"><input type="checkbox" id="fRemover"> Remover a imagem deste comunicado</label></div>
+      <input type="file" id="fImagem" accept="image/jpeg,image/png,image/webp">
+      <p class="dica">A imagem é reduzida automaticamente para carregar rápido no celular.</p>
+    </div>
+    <div class="datas">
+      <div><label for="fInicio">Mostrar a partir de (opcional)</label><input type="date" id="fInicio"></div>
+      <div><label for="fFim">Mostrar até (opcional)</label><input type="date" id="fFim"></div>
+    </div>
+    <label class="chk"><input type="checkbox" id="fAtivo" checked> Comunicado ativo (aparece na página de inscrição)</label>
+    <p class="msg" id="fMsg" role="status"></p>
+  </div>
+  <div class="mf"><button type="button" class="cl" id="fCancelar">Cancelar</button><button type="button" class="ok" id="fSalvar">Salvar</button></div>
+</dialog>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const API = (window.VELOCROSS_API || '').indexOf('https://') === 0 ? window.VELOCROSS_API : '';
+  let chave = '', itens = [], editId = '', imagemNova = '', tinhaImagem = false;
+  const guarda = {
+    ler(){ try { return sessionStorage.getItem('vx_key') || ''; } catch(e){ return ''; } },
+    gravar(v){ try { sessionStorage.setItem('vx_key', v); } catch(e){} },
+    limpar(){ try { sessionStorage.removeItem('vx_key'); } catch(e){} }
+  };
+  const hoje = (() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
+  const br = iso => iso ? iso.split('-').reverse().join('/') : '';
+
+  async function chama(corpo){
+    const r = await fetch(API, {method:'POST', body: JSON.stringify(Object.assign({key: chave}, corpo))});
+    const j = await r.json();
+    if (!j || !j.ok) { const e = new Error((j && j.erro) || 'erro'); throw e; }
+    return j;
+  }
+  function msg(id, t, tipo){ const m = $(id); m.textContent = t; m.className = 'msg' + (tipo ? ' ' + tipo : ''); }
+
+  function situacao(c){
+    if (!c.ativo) return ['Inativo', ''];
+    if (c.inicio && c.inicio > hoje) return ['Agendado para ' + br(c.inicio), 'aviso'];
+    if (c.fim && c.fim < hoje) return ['Período encerrado', 'aviso'];
+    return ['No ar', 'ok'];
+  }
+  function desenha(){
+    const box = $('cards'); box.textContent = '';
+    if (!itens.length) { const p = document.createElement('p'); p.className = 'vazio'; p.textContent = 'Nenhum comunicado cadastrado. Toque em “+ Novo comunicado”.'; box.appendChild(p); return; }
+    itens.forEach(c => {
+      const card = document.createElement('div'); card.className = 'card';
+      const h = document.createElement('h3'); h.textContent = c.titulo; card.appendChild(h);
+      const tags = document.createElement('div'); tags.className = 'tags';
+      const sit = situacao(c);
+      const add = (t, cls) => { const s = document.createElement('span'); s.className = 'tag' + (cls ? ' ' + cls : ''); s.textContent = t; tags.appendChild(s); };
+      add(sit[0], sit[1]);
+      if (c.imagem) add('Com imagem');
+      if (c.inicio || c.fim) add((c.inicio ? 'de ' + br(c.inicio) : '') + (c.fim ? ' até ' + br(c.fim) : ''));
+      card.appendChild(tags);
+      if (c.texto) { const p = document.createElement('p'); p.textContent = c.texto.length > 160 ? c.texto.slice(0, 160) + '…' : c.texto; card.appendChild(p); }
+      const ed = document.createElement('button'); ed.type = 'button'; ed.className = 'btn sec'; ed.textContent = 'Editar'; ed.addEventListener('click', () => abreForm(c));
+      const ex = document.createElement('button'); ex.type = 'button'; ex.className = 'btn red'; ex.textContent = 'Excluir'; ex.style.marginLeft = '8px'; ex.addEventListener('click', () => exclui(c));
+      card.appendChild(ed); card.appendChild(ex); box.appendChild(card);
+    });
+  }
+  async function carregar(){
+    msg('listaMsg', 'Carregando...');
+    try { const j = await chama({action:'com_listar'}); itens = j.comunicados || []; msg('listaMsg', ''); desenha(); }
+    catch(e){
+      if (e.message === 'senha') { sair('Senha incorreta ou alterada. Entre de novo.'); return; }
+      msg('listaMsg', 'Não foi possível carregar os comunicados. Tente de novo.', 'err');
+    }
+  }
+  function sair(aviso){
+    guarda.limpar(); chave = ''; itens = [];
+    $('lista').hidden = true; $('login').hidden = false; $('senha').value = '';
+    msg('loginMsg', aviso || '', aviso ? 'err' : '');
+  }
+  async function entrar(key){
+    if (!API) { msg('loginMsg', 'O backend ainda não foi configurado no arquivo velocross-config.js.', 'err'); return; }
+    const b = $('entrar'); b.disabled = true; msg('loginMsg', 'Entrando...');
+    chave = key;
+    try { const j = await chama({action:'com_listar'}); itens = j.comunicados || []; guarda.gravar(key); $('login').hidden = true; $('lista').hidden = false; msg('loginMsg', ''); desenha(); }
+    catch(e){ chave = ''; msg('loginMsg', e.message === 'senha' ? 'Senha incorreta.' : 'Não foi possível conectar. Tente novamente.', 'err'); }
+    b.disabled = false;
+  }
+
+  // ---- imagem: reduz e comprime no navegador antes de enviar ----
+  function carregaImg(file){
+    return new Promise((ok, falha) => {
+      const url = URL.createObjectURL(file), im = new Image();
+      im.onload = () => { URL.revokeObjectURL(url); ok(im); };
+      im.onerror = () => { URL.revokeObjectURL(url); falha(new Error('img')); };
+      im.src = url;
+    });
+  }
+  async function comprimir(file){
+    const im = await carregaImg(file);
+    let larg = Math.min(1000, im.naturalWidth);
+    for (let tentativa = 0; tentativa < 4; tentativa++) {
+      const alt = Math.round(im.naturalHeight * larg / im.naturalWidth);
+      const cv = document.createElement('canvas'); cv.width = larg; cv.height = alt;
+      const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, larg, alt); cx.drawImage(im, 0, 0, larg, alt);
+      for (let q = 0.8; q >= 0.5; q -= 0.1) {
+        const url = cv.toDataURL('image/jpeg', q);
+        if (url.length <= 300000) return url;
+      }
+      larg = Math.round(larg * 0.8);
+    }
+    throw new Error('grande');
+  }
+  async function previa(url){ const p = $('prev'); p.src = url; $('prevWrap').classList.add('on'); }
+
+  async function abreForm(c){
+    editId = c ? c.id : ''; imagemNova = ''; tinhaImagem = !!(c && c.imagem);
+    $('mfTitulo').textContent = c ? 'Editar comunicado' : 'Novo comunicado';
+    $('fTitulo').value = c ? c.titulo : ''; $('fTexto').value = c ? c.texto : '';
+    $('fInicio').value = c ? c.inicio : ''; $('fFim').value = c ? c.fim : ''; $('fAtivo').checked = c ? c.ativo : true;
+    $('fImagem').value = ''; $('fRemover').checked = false; $('prevWrap').classList.remove('on'); $('remWrap').hidden = !tinhaImagem;
+    msg('fMsg', ''); $('fSalvar').disabled = false;
+    $('modalForm').showModal();
+    if (tinhaImagem) {
+      try { const r = await fetch(API + '?action=imagem&id=' + encodeURIComponent(c.id)); const j = await r.json(); if (j && j.ok && String(j.data).indexOf('data:image/') === 0) previa(j.data); } catch(e){}
+    }
+  }
+  $('fImagem').addEventListener('change', async e => {
+    const f = e.target.files[0]; if (!f) return;
+    msg('fMsg', 'Preparando imagem...');
+    try { imagemNova = await comprimir(f); previa(imagemNova); $('fRemover').checked = false; msg('fMsg', 'Imagem pronta (' + Math.round(imagemNova.length * 0.75 / 1024) + ' KB).', 'ok'); }
+    catch(err){ imagemNova = ''; e.target.value = ''; msg('fMsg', 'Não foi possível usar essa imagem. Tente outra (JPG, PNG ou WebP).', 'err'); }
+  });
+  async function salva(){
+    const titulo = $('fTitulo').value.trim();
+    if (!titulo) { msg('fMsg', 'Informe o título do comunicado.', 'err'); return; }
+    const ini = $('fInicio').value, fim = $('fFim').value;
+    if (ini && fim && fim < ini) { msg('fMsg', 'A data final não pode ser antes da inicial.', 'err'); return; }
+    $('fSalvar').disabled = true; msg('fMsg', 'Salvando...');
+    const c = {id: editId, titulo: titulo, texto: $('fTexto').value, inicio: ini, fim: fim, ativo: $('fAtivo').checked};
+    if (imagemNova) c.imagem = imagemNova; else if ($('fRemover').checked) c.removerImagem = true;
+    try {
+      await chama({action:'com_salvar', comunicado: c});
+      $('modalForm').close(); await carregar();
+      msg('listaMsg', 'Comunicado salvo. Ele já aparece na página de inscrição.', 'ok');
+    } catch(e){
+      const t = {senha:'Senha inválida. Saia e entre de novo.', titulo:'Informe o título.', periodo:'Confira as datas.', imagem:'Imagem não aceita. Tente outra.'}[e.message] || 'Não foi possível salvar. Tente novamente.';
+      msg('fMsg', t, 'err'); $('fSalvar').disabled = false;
+    }
+  }
+  async function exclui(c){
+    if (!window.confirm('Excluir o comunicado “' + c.titulo + '”? Isso não pode ser desfeito.')) return;
+    try { await chama({action:'com_excluir', id: c.id}); await carregar(); msg('listaMsg', 'Comunicado excluído.', 'ok'); }
+    catch(e){ msg('listaMsg', 'Não foi possível excluir. Tente novamente.', 'err'); }
+  }
+
+  $('entrar').addEventListener('click', () => entrar($('senha').value));
+  $('senha').addEventListener('keydown', e => { if (e.key === 'Enter') entrar($('senha').value); });
+  $('sair').addEventListener('click', () => sair());
+  $('novo').addEventListener('click', () => abreForm(null));
+  $('fCancelar').addEventListener('click', () => $('modalForm').close());
+  $('fSalvar').addEventListener('click', salva);
+  const salva0 = guarda.ler(); if (salva0 && API) entrar(salva0);
+})();
+</script>
+</body>
+</html>
